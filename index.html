@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City General Hospital - OPD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            primary: '#0066CC',
+            secondary: '#004999',
+            accent: '#00A3FF',
+            surface: '#F0F7FF',
+            dark: '#1A365D',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .page { display: none; }
+    .page.active { display: block; }
+    .nav-link.active { color: #0066CC; border-bottom: 2px solid #0066CC; }
+    .toast { animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s; }
+    @keyframes slideIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0, 102, 204, 0.15); }
+    .btn-primary { background: linear-gradient(135deg, #0066CC 0%, #004999 100%); transition: all 0.3s ease; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 102, 204, 0.3); }
+    .hero-gradient { background: linear-gradient(135deg, #0066CC 0%, #00A3FF 50%, #0066CC 100%); }
+    .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #0066CC; box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1); }
+    .status-pending { background: #FEF3C7; color: #92400E; }
+    .status-approved { background: #D1FAE5; color: #065F46; }
+    .status-rejected { background: #FEE2E2; color: #991B1B; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-white font-sans text-gray-800 overflow-auto">
+  <div id="app" class="min-h-full w-full"><!-- Toast Container -->
+   <div id="toast-container" class="fixed top-4 right-4 z-50"></div><!-- Navigation -->
+   <nav class="glass-effect sticky top-0 z-40 shadow-sm border-b border-blue-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+     <div class="flex justify-between items-center h-16">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo('home')">
+       <div class="w-10 h-10 rounded-full hero-gradient flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z" />
+        </svg>
+       </div>
+       <div><span id="nav-hospital-name" class="font-bold text-dark text-lg">City General Hospital</span>
+        <p class="text-xs text-gray-500 hidden sm:block">Excellence in Healthcare</p>
+       </div>
+      </div><!-- Desktop Navigation -->
+      <div class="hidden md:flex items-center space-x-1"><a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors active" data-page="home" onclick="navigateTo('home')">Home</a> <a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors" data-page="about" onclick="navigateTo('about')">About</a> <a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors" data-page="doctors" onclick="navigateTo('doctors')">Doctors</a> <a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors" data-page="booking" onclick="navigateTo('booking')">OPD Booking</a> <a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors" data-page="contact" onclick="navigateTo('contact')">Contact</a> <a href="#" class="nav-link px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary transition-colors" data-page="admin" onclick="navigateTo('admin')">Admin</a>
+      </div><!-- Mobile Menu Button --> <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-blue-50 transition-colors" onclick="toggleMobileMenu()">
+       <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+       </svg></button>
+     </div>
+    </div><!-- Mobile Navigation -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-blue-100 bg-white">
+     <div class="px-4 py-3 space-y-1"><a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('home'); toggleMobileMenu()">Home</a> <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('about'); toggleMobileMenu()">About</a> <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('doctors'); toggleMobileMenu()">Doctors</a> <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('booking'); toggleMobileMenu()">OPD Booking</a> <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('contact'); toggleMobileMenu()">Contact</a> <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-600 hover:bg-blue-50 rounded-lg" onclick="navigateTo('admin'); toggleMobileMenu()">Admin</a>
+     </div>
+    </div>
+   </nav><!-- Home Page -->
+   <div id="page-home" class="page active"><!-- Hero Section -->
+    <section class="hero-gradient text-white py-16 sm:py-24 relative overflow-hidden">
+     <div class="absolute inset-0 opacity-10">
+      <div class="absolute top-10 left-10 w-32 h-32 border-4 border-white rounded-full"></div>
+      <div class="absolute bottom-10 right-10 w-48 h-48 border-4 border-white rounded-full"></div>
+      <div class="absolute top-1/2 left-1/4 w-20 h-20 border-2 border-white rounded-full"></div>
+     </div>
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+       <div>
+        <h1 id="hero-hospital-name" class="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 leading-tight">City General Hospital</h1>
+        <p id="hero-tagline" class="text-xl sm:text-2xl text-blue-100 mb-6">Your Health, Our Priority</p>
+        <p class="text-blue-100 mb-8 text-lg">Experience world-class healthcare with our team of expert physicians. We provide comprehensive medical care with compassion and excellence.</p>
+        <div class="flex flex-wrap gap-4"><button onclick="navigateTo('booking')" class="bg-white text-primary px-8 py-3 rounded-full font-semibold hover:bg-blue-50 transition-all hover:shadow-lg">Book Appointment</button> <button onclick="navigateTo('doctors')" class="border-2 border-white text-white px-8 py-3 rounded-full font-semibold hover:bg-white hover:text-primary transition-all">Our Doctors</button>
+        </div>
+       </div>
+       <div class="hidden md:flex justify-center">
+        <div class="relative">
+         <div class="w-72 h-72 lg:w-96 lg:h-96 bg-white/20 rounded-full flex items-center justify-center">
+          <svg class="w-48 h-48 lg:w-64 lg:h-64 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+          </svg>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- Emergency Banner -->
+    <section class="bg-red-600 text-white py-4">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+       <div class="flex items-center gap-2">
+        <svg class="w-6 h-6 animate-pulse" fill="currentColor" viewbox="0 0 24 24"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z" />
+        </svg><span class="font-bold text-lg">24/7 Emergency:</span>
+       </div><span id="emergency-number" class="text-2xl font-bold">+91 1800-123-4567</span>
+      </div>
+     </div>
+    </section><!-- Services Section -->
+    <section class="py-16 bg-surface">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+       <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">Our Services</h2>
+       <p class="text-gray-600 max-w-2xl mx-auto">Comprehensive healthcare services designed to meet all your medical needs</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+       <div class="bg-white p-6 rounded-2xl shadow-sm card-hover text-center">
+        <div class="w-16 h-16 mx-auto mb-4 hero-gradient rounded-xl flex items-center justify-center">
+         <svg class="w-8 h-8 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z" />
+         </svg>
+        </div>
+        <h3 class="font-semibold text-dark mb-2">Emergency Care</h3>
+        <p class="text-gray-500 text-sm">24/7 emergency services with state-of-the-art facilities</p>
+       </div>
+       <div class="bg-white p-6 rounded-2xl shadow-sm card-hover text-center">
+        <div class="w-16 h-16 mx-auto mb-4 hero-gradient rounded-xl flex items-center justify-center">
+         <svg class="w-8 h-8 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+         </svg>
+        </div>
+        <h3 class="font-semibold text-dark mb-2">OPD Services</h3>
+        <p class="text-gray-500 text-sm">Outpatient consultations with expert specialists</p>
+       </div>
+       <div class="bg-white p-6 rounded-2xl shadow-sm card-hover text-center">
+        <div class="w-16 h-16 mx-auto mb-4 hero-gradient rounded-xl flex items-center justify-center">
+         <svg class="w-8 h-8 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M7 11H1v2h6v-2zm2.17-3.24L7.05 5.64 5.64 7.05l2.12 2.12 1.41-1.41zM13 1h-2v6h2V1zm5.36 6.05l-1.41-1.41-2.12 2.12 1.41 1.41 2.12-2.12zM17 11v2h6v-2h-6zm-5-2c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm2.83 7.24l2.12 2.12 1.41-1.41-2.12-2.12-1.41 1.41zm-9.19.71l1.41 1.41 2.12-2.12-1.41-1.41-2.12 2.12zM11 23h2v-6h-2v6z" />
+         </svg>
+        </div>
+        <h3 class="font-semibold text-dark mb-2">Diagnostics</h3>
+        <p class="text-gray-500 text-sm">Advanced diagnostic and imaging services</p>
+       </div>
+       <div class="bg-white p-6 rounded-2xl shadow-sm card-hover text-center">
+        <div class="w-16 h-16 mx-auto mb-4 hero-gradient rounded-xl flex items-center justify-center">
+         <svg class="w-8 h-8 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M10.5 13H8v-3h2.5V7.5h3V10H16v3h-2.5v2.5h-3V13zM12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+         </svg>
+        </div>
+        <h3 class="font-semibold text-dark mb-2">Pharmacy</h3>
+        <p class="text-gray-500 text-sm">24-hour pharmacy with all essential medicines</p>
+       </div>
+      </div>
+     </div>
+    </section><!-- Stats Section -->
+    <section class="py-16 bg-white">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+       <div class="text-center">
+        <div class="text-4xl sm:text-5xl font-bold text-primary mb-2">
+         50+
+        </div>
+        <p class="text-gray-600">Expert Doctors</p>
+       </div>
+       <div class="text-center">
+        <div class="text-4xl sm:text-5xl font-bold text-primary mb-2">
+         200+
+        </div>
+        <p class="text-gray-600">Hospital Beds</p>
+       </div>
+       <div class="text-center">
+        <div class="text-4xl sm:text-5xl font-bold text-primary mb-2">
+         15K+
+        </div>
+        <p class="text-gray-600">Happy Patients</p>
+       </div>
+       <div class="text-center">
+        <div class="text-4xl sm:text-5xl font-bold text-primary mb-2">
+         25+
+        </div>
+        <p class="text-gray-600">Years Experience</p>
+       </div>
+      </div>
+     </div>
+    </section>
+   </div><!-- About Page -->
+   <div id="page-about" class="page">
+    <section class="py-16 bg-surface">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+       <h1 class="text-4xl font-bold text-dark mb-4">About Our Hospital</h1>
+       <p class="text-gray-600 max-w-2xl mx-auto">Committed to providing exceptional healthcare services for over 25 years</p>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-12 mb-16">
+       <div class="bg-white rounded-2xl p-8 shadow-sm">
+        <h2 class="text-2xl font-bold text-dark mb-4">Our Story</h2>
+        <p class="text-gray-600 mb-4">Established in 1998, City General Hospital has been at the forefront of medical excellence in our region. What started as a small clinic has grown into a multi-specialty hospital with state-of-the-art facilities.</p>
+        <p class="text-gray-600">Our commitment to patient care, combined with cutting-edge technology and a team of highly skilled medical professionals, makes us a trusted healthcare partner for thousands of families.</p>
+       </div>
+       <div class="bg-white rounded-2xl p-8 shadow-sm">
+        <div class="space-y-6">
+         <div>
+          <h3 class="text-xl font-bold text-dark mb-2 flex items-center gap-2"><span class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+            </svg></span> Our Mission</h3>
+          <p class="text-gray-600">To provide compassionate, accessible, and high-quality healthcare services to every patient who walks through our doors.</p>
+         </div>
+         <div>
+          <h3 class="text-xl font-bold text-dark mb-2 flex items-center gap-2"><span class="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+            </svg></span> Our Vision</h3>
+          <p class="text-gray-600">To be the leading healthcare institution known for excellence, innovation, and patient-centered care in the region.</p>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="mb-16">
+       <h2 class="text-3xl font-bold text-dark text-center mb-8">Our Facilities</h2>
+       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">Modern Operation Theaters</h3>
+         <p class="text-gray-500 text-sm">6 fully equipped OTs with advanced surgical technology</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">ICU &amp; Critical Care</h3>
+         <p class="text-gray-500 text-sm">24-bed ICU with round-the-clock monitoring</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M7 11H1v2h6v-2zm2.17-3.24L7.05 5.64 5.64 7.05l2.12 2.12 1.41-1.41zM13 1h-2v6h2V1zm5.36 6.05l-1.41-1.41-2.12 2.12 1.41 1.41 2.12-2.12z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">Diagnostic Center</h3>
+         <p class="text-gray-500 text-sm">MRI, CT Scan, X-Ray, and full pathology lab</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">Emergency Ward</h3>
+         <p class="text-gray-500 text-sm">24/7 emergency services with trauma care</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">Pharmacy</h3>
+         <p class="text-gray-500 text-sm">24-hour pharmacy with all essential medicines</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+         <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+          <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
+          </svg>
+         </div>
+         <h3 class="font-semibold text-dark mb-2">Ambulance Service</h3>
+         <p class="text-gray-500 text-sm">Fleet of 10 ambulances with advanced life support</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section>
+   </div><!-- Doctors Page -->
+   <div id="page-doctors" class="page">
+    <section class="py-16 bg-surface min-h-screen">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+       <h1 class="text-4xl font-bold text-dark mb-4">Our Expert Doctors</h1>
+       <p class="text-gray-600 max-w-2xl mx-auto">Meet our team of highly qualified and experienced medical professionals</p>
+      </div>
+      <div id="doctors-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8"><!-- Doctors will be rendered here -->
+      </div>
+     </div>
+    </section>
+   </div><!-- OPD Booking Page -->
+   <div id="page-booking" class="page">
+    <section class="py-16 bg-surface min-h-screen">
+     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+       <h1 class="text-4xl font-bold text-dark mb-4">Book OPD Appointment</h1>
+       <p class="text-gray-600">Schedule your visit with our expert doctors</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-lg p-8">
+       <form id="booking-form" class="space-y-6">
+        <div class="grid sm:grid-cols-2 gap-6">
+         <div><label for="fullName" class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label> <input type="text" id="fullName" name="fullName" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter your full name">
+         </div>
+         <div><label for="age" class="block text-sm font-medium text-gray-700 mb-2">Age *</label> <input type="number" id="age" name="age" required min="1" max="150" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter your age">
+         </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-6">
+         <div><label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender *</label> <select id="gender" name="gender" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors"> <option value="">Select Gender</option> <option value="Male">Male</option> <option value="Female">Female</option> <option value="Other">Other</option> </select>
+         </div>
+         <div><label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label> <input type="tel" id="phone" name="phone" required pattern="[0-9]{10}" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="10-digit phone number">
+         </div>
+        </div>
+        <div><label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email *</label> <input type="email" id="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter your email">
+        </div>
+        <div><label for="address" class="block text-sm font-medium text-gray-700 mb-2">Address *</label> <textarea id="address" name="address" required rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors resize-none" placeholder="Enter your address"></textarea>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-6">
+         <div><label for="doctor" class="block text-sm font-medium text-gray-700 mb-2">Select Doctor *</label> <select id="doctor" name="doctor" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors"> <option value="">Choose a Doctor</option> </select>
+         </div>
+         <div><label for="appointmentDate" class="block text-sm font-medium text-gray-700 mb-2">Appointment Date *</label> <input type="date" id="appointmentDate" name="appointmentDate" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors">
+         </div>
+        </div>
+        <div><label for="timeSlot" class="block text-sm font-medium text-gray-700 mb-2">Time Slot *</label> <select id="timeSlot" name="timeSlot" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors"> <option value="">Select Time Slot</option> <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option> <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option> <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option> <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option> <option value="03:00 PM - 04:00 PM">03:00 PM - 04:00 PM</option> <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option> </select>
+        </div>
+        <div class="pt-4"><button type="submit" id="submit-btn" class="w-full btn-primary text-white py-4 rounded-xl font-semibold text-lg"> <span id="submit-text">Book Appointment</span> <span id="submit-loading" class="hidden">
+           <svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewbox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle> <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+           </svg></span> </button>
+        </div>
+       </form>
+      </div>
+     </div>
+    </section>
+   </div><!-- Contact Page -->
+   <div id="page-contact" class="page">
+    <section class="py-16 bg-surface min-h-screen">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+       <h1 class="text-4xl font-bold text-dark mb-4">Contact Us</h1>
+       <p class="text-gray-600 max-w-2xl mx-auto">Get in touch with us for any inquiries or assistance</p>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-12">
+       <div class="space-y-8">
+        <div class="bg-white rounded-2xl p-8 shadow-sm">
+         <h2 class="text-2xl font-bold text-dark mb-6">Contact Information</h2>
+         <div class="space-y-6">
+          <div class="flex items-start gap-4">
+           <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+            </svg>
+           </div>
+           <div>
+            <h3 class="font-semibold text-dark mb-1">Address</h3>
+            <p class="text-gray-600">123 Healthcare Avenue, Medical District<br>
+             New Delhi - 110001, India</p>
+           </div>
+          </div>
+          <div class="flex items-start gap-4">
+           <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z" />
+            </svg>
+           </div>
+           <div>
+            <h3 class="font-semibold text-dark mb-1">Phone</h3>
+            <p class="text-gray-600">General: +91 11-2345-6789<br>
+             Emergency: +91 1800-123-4567</p>
+           </div>
+          </div>
+          <div class="flex items-start gap-4">
+           <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+            </svg>
+           </div>
+           <div>
+            <h3 class="font-semibold text-dark mb-1">Email</h3>
+            <p class="text-gray-600">info@citygeneralhospital.com<br>
+             appointments@citygeneralhospital.com</p>
+           </div>
+          </div>
+          <div class="flex items-start gap-4">
+           <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-primary" fill="currentColor" viewbox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
+            </svg>
+           </div>
+           <div>
+            <h3 class="font-semibold text-dark mb-1">Working Hours</h3>
+            <p class="text-gray-600">OPD: Mon-Sat, 9:00 AM - 5:00 PM<br>
+             Emergency: 24/7</p>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="bg-white rounded-2xl p-8 shadow-sm">
+        <h2 class="text-2xl font-bold text-dark mb-6">Send us a Message</h2>
+        <form id="contact-form" class="space-y-6">
+         <div><label for="contact-name" class="block text-sm font-medium text-gray-700 mb-2">Your Name</label> <input type="text" id="contact-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter your name">
+         </div>
+         <div><label for="contact-email" class="block text-sm font-medium text-gray-700 mb-2">Your Email</label> <input type="email" id="contact-email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter your email">
+         </div>
+         <div><label for="contact-subject" class="block text-sm font-medium text-gray-700 mb-2">Subject</label> <input type="text" id="contact-subject" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter subject">
+         </div>
+         <div><label for="contact-message" class="block text-sm font-medium text-gray-700 mb-2">Message</label> <textarea id="contact-message" required rows="4" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors resize-none" placeholder="Enter your message"></textarea>
+         </div><button type="submit" class="w-full btn-primary text-white py-4 rounded-xl font-semibold text-lg">Send Message</button>
+        </form>
+       </div>
+      </div>
+     </div>
+    </section>
+   </div><!-- Admin Page -->
+   <div id="page-admin" class="page"><!-- Admin Login -->
+    <div id="admin-login" class="py-16 bg-surface min-h-screen flex items-center justify-center">
+     <div class="max-w-md w-full mx-4">
+      <div class="bg-white rounded-2xl shadow-lg p-8">
+       <div class="text-center mb-8">
+        <div class="w-16 h-16 mx-auto mb-4 hero-gradient rounded-full flex items-center justify-center">
+         <svg class="w-8 h-8 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
+         </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-dark">Admin Login</h1>
+        <p class="text-gray-500 mt-2">Access the appointment dashboard</p>
+       </div>
+       <form id="admin-login-form" class="space-y-6">
+        <div><label for="admin-username" class="block text-sm font-medium text-gray-700 mb-2">Username</label> <input type="text" id="admin-username" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter username">
+        </div>
+        <div><label for="admin-password" class="block text-sm font-medium text-gray-700 mb-2">Password</label> <input type="password" id="admin-password" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary transition-colors" placeholder="Enter password">
+        </div>
+        <div id="login-error" class="hidden text-red-500 text-sm text-center"></div><button type="submit" class="w-full btn-primary text-white py-4 rounded-xl font-semibold text-lg">Login</button>
+        <p class="text-center text-gray-500 text-sm">Demo: admin / admin123</p>
+       </form>
+      </div>
+     </div>
+    </div><!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="hidden py-8 bg-surface min-h-screen">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+       <div>
+        <h1 class="text-3xl font-bold text-dark">Appointment Dashboard</h1>
+        <p class="text-gray-500">Manage patient appointments</p>
+       </div><button onclick="adminLogout()" class="px-6 py-2 border-2 border-red-500 text-red-500 rounded-xl font-semibold hover:bg-red-50 transition-colors">Logout</button>
+      </div><!-- Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+       <div class="bg-white rounded-xl p-6 shadow-sm">
+        <div class="text-3xl font-bold text-primary" id="stat-total">
+         0
+        </div>
+        <div class="text-gray-500 text-sm">
+         Total Appointments
+        </div>
+       </div>
+       <div class="bg-white rounded-xl p-6 shadow-sm">
+        <div class="text-3xl font-bold text-yellow-500" id="stat-pending">
+         0
+        </div>
+        <div class="text-gray-500 text-sm">
+         Pending
+        </div>
+       </div>
+       <div class="bg-white rounded-xl p-6 shadow-sm">
+        <div class="text-3xl font-bold text-green-500" id="stat-approved">
+         0
+        </div>
+        <div class="text-gray-500 text-sm">
+         Approved
+        </div>
+       </div>
+       <div class="bg-white rounded-xl p-6 shadow-sm">
+        <div class="text-3xl font-bold text-red-500" id="stat-rejected">
+         0
+        </div>
+        <div class="text-gray-500 text-sm">
+         Rejected
+        </div>
+       </div>
+      </div><!-- Filter Tabs -->
+      <div class="flex flex-wrap gap-2 mb-6"><button onclick="filterAppointments('all')" class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-primary text-white" data-filter="all">All</button> <button onclick="filterAppointments('Pending')" class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200" data-filter="Pending">Pending</button> <button onclick="filterAppointments('Approved')" class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200" data-filter="Approved">Approved</button> <button onclick="filterAppointments('Rejected')" class="filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200" data-filter="Rejected">Rejected</button>
+      </div><!-- Appointments List -->
+      <div id="appointments-list" class="space-y-4">
+       <div class="bg-white rounded-xl p-8 text-center text-gray-500">
+        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z" />
+        </svg>
+        <p>No appointments yet</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Footer -->
+   <footer class="bg-dark text-white py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div>
+       <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+         <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z" />
+         </svg>
+        </div><span id="footer-hospital-name" class="font-bold text-lg">City General Hospital</span>
+       </div>
+       <p class="text-blue-200 text-sm">Providing quality healthcare services with compassion and excellence since 1998.</p>
+      </div>
+      <div>
+       <h3 class="font-semibold mb-4">Quick Links</h3>
+       <ul class="space-y-2 text-blue-200 text-sm">
+        <li><a href="#" onclick="navigateTo('home')" class="hover:text-white transition-colors">Home</a></li>
+        <li><a href="#" onclick="navigateTo('about')" class="hover:text-white transition-colors">About Us</a></li>
+        <li><a href="#" onclick="navigateTo('doctors')" class="hover:text-white transition-colors">Our Doctors</a></li>
+        <li><a href="#" onclick="navigateTo('booking')" class="hover:text-white transition-colors">Book Appointment</a></li>
+       </ul>
+      </div>
+      <div>
+       <h3 class="font-semibold mb-4">Services</h3>
+       <ul class="space-y-2 text-blue-200 text-sm">
+        <li>Emergency Care</li>
+        <li>OPD Services</li>
+        <li>Diagnostics</li>
+        <li>Pharmacy</li>
+       </ul>
+      </div>
+      <div>
+       <h3 class="font-semibold mb-4">Contact</h3>
+       <ul class="space-y-2 text-blue-200 text-sm">
+        <li>123 Healthcare Avenue</li>
+        <li>New Delhi - 110001</li>
+        <li>Phone: +91 11-2345-6789</li>
+        <li>Email: info@citygeneralhospital.com</li>
+       </ul>
+      </div>
+     </div>
+     <div class="border-t border-blue-800 mt-8 pt-8 text-center text-blue-200 text-sm">
+      <p>© 2024 City General Hospital. All rights reserved.</p>
+     </div>
+    </div>
+   </footer>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      hospital_name: 'City General Hospital',
+      hospital_tagline: 'Your Health, Our Priority',
+      emergency_number: '+91 1800-123-4567'
+    };
+
+    // Doctors data
+    const doctors = [
+      { id: 1, name: 'Dr. Rajesh Kumar', specialization: 'Cardiology', experience: '15 years', timing: 'Mon-Fri, 9AM-1PM', image: '👨‍⚕️', color: 'from-red-400 to-red-600' },
+      { id: 2, name: 'Dr. Priya Sharma', specialization: 'Pediatrics', experience: '12 years', timing: 'Mon-Sat, 10AM-2PM', image: '👩‍⚕️', color: 'from-pink-400 to-pink-600' },
+      { id: 3, name: 'Dr. Amit Patel', specialization: 'Orthopedics', experience: '18 years', timing: 'Tue-Sat, 11AM-4PM', image: '👨‍⚕️', color: 'from-blue-400 to-blue-600' },
+      { id: 4, name: 'Dr. Sneha Gupta', specialization: 'Dermatology', experience: '10 years', timing: 'Mon-Fri, 2PM-6PM', image: '👩‍⚕️', color: 'from-purple-400 to-purple-600' },
+      { id: 5, name: 'Dr. Vikram Singh', specialization: 'Neurology', experience: '20 years', timing: 'Mon-Thu, 9AM-12PM', image: '👨‍⚕️', color: 'from-green-400 to-green-600' },
+      { id: 6, name: 'Dr. Ananya Reddy', specialization: 'Gynecology', experience: '14 years', timing: 'Tue-Sat, 10AM-3PM', image: '👩‍⚕️', color: 'from-orange-400 to-orange-600' }
+    ];
+
+    // State
+    let appointments = [];
+    let currentFilter = 'all';
+    let isAdminLoggedIn = false;
+
+    // Data Handler for SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        appointments = data.filter(item => item.type === 'appointment');
+        if (isAdminLoggedIn) {
+          renderAppointments();
+          updateStats();
+        }
+      }
+    };
+
+    // Initialize SDKs
+    async function initApp() {
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            const hospitalName = config.hospital_name || defaultConfig.hospital_name;
+            const tagline = config.hospital_tagline || defaultConfig.hospital_tagline;
+            const emergency = config.emergency_number || defaultConfig.emergency_number;
+
+            document.getElementById('nav-hospital-name').textContent = hospitalName;
+            document.getElementById('hero-hospital-name').textContent = hospitalName;
+            document.getElementById('footer-hospital-name').textContent = hospitalName;
+            document.getElementById('hero-tagline').textContent = tagline;
+            document.getElementById('emergency-number').textContent = emergency;
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['hospital_name', config.hospital_name || defaultConfig.hospital_name],
+            ['hospital_tagline', config.hospital_tagline || defaultConfig.hospital_tagline],
+            ['emergency_number', config.emergency_number || defaultConfig.emergency_number]
+          ])
+        });
+      }
+
+      // Initialize Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+
+      // Initialize UI
+      renderDoctors();
+      populateDoctorDropdown();
+      setMinDate();
+      setupEventListeners();
+    }
+
+    // Navigation
+    function navigateTo(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+      
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+        if (link.dataset.page === page) {
+          link.classList.add('active');
+        }
+      });
+
+      window.scrollTo(0, 0);
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+
+    // Toast notifications
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+      toast.className = `toast ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg mb-2 flex items-center gap-2`;
+      
+      const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+      toast.innerHTML = `<span class="text-lg">${icon}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Render Doctors
+    function renderDoctors() {
+      const grid = document.getElementById('doctors-grid');
+      grid.innerHTML = doctors.map(doctor => `
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden card-hover">
+          <div class="bg-gradient-to-br ${doctor.color} p-8 text-center">
+            <div class="text-6xl mb-2">${doctor.image}</div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-dark mb-1">${doctor.name}</h3>
+            <p class="text-primary font-medium mb-3">${doctor.specialization}</p>
+            <div class="space-y-2 text-sm text-gray-500 mb-4">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                <span>${doctor.experience} experience</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+                <span>${doctor.timing}</span>
+              </div>
+            </div>
+            <button onclick="bookWithDoctor('${doctor.name}')" class="w-full btn-primary text-white py-3 rounded-xl font-semibold">Book Appointment</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function bookWithDoctor(doctorName) {
+      navigateTo('booking');
+      setTimeout(() => {
+        document.getElementById('doctor').value = doctorName;
+      }, 100);
+    }
+
+    function populateDoctorDropdown() {
+      const select = document.getElementById('doctor');
+      doctors.forEach(doctor => {
+        const option = document.createElement('option');
+        option.value = doctor.name;
+        option.textContent = `${doctor.name} - ${doctor.specialization}`;
+        select.appendChild(option);
+      });
+    }
+
+    function setMinDate() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('appointmentDate').min = today;
+    }
+
+    // Form Handling
+    function setupEventListeners() {
+      // Booking form
+      document.getElementById('booking-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        if (appointments.length >= 999) {
+          showToast('Maximum appointment limit reached. Please contact hospital directly.', 'error');
+          return;
+        }
+
+        const submitBtn = document.getElementById('submit-btn');
+        const submitText = document.getElementById('submit-text');
+        const submitLoading = document.getElementById('submit-loading');
+
+        submitBtn.disabled = true;
+        submitText.classList.add('hidden');
+        submitLoading.classList.remove('hidden');
+
+        const formData = {
+          type: 'appointment',
+          fullName: document.getElementById('fullName').value,
+          age: parseInt(document.getElementById('age').value),
+          gender: document.getElementById('gender').value,
+          phone: document.getElementById('phone').value,
+          email: document.getElementById('email').value,
+          address: document.getElementById('address').value,
+          doctor: document.getElementById('doctor').value,
+          appointmentDate: document.getElementById('appointmentDate').value,
+          timeSlot: document.getElementById('timeSlot').value,
+          status: 'Pending',
+          createdAt: new Date().toISOString()
+        };
+
+        if (window.dataSdk) {
+          const result = await window.dataSdk.create(formData);
+          if (result.isOk) {
+            showToast('Appointment booked successfully! We will contact you shortly.');
+            e.target.reset();
+          } else {
+            showToast('Failed to book appointment. Please try again.', 'error');
+          }
+        } else {
+          showToast('Appointment booked successfully! (Demo mode)');
+          e.target.reset();
+        }
+
+        submitBtn.disabled = false;
+        submitText.classList.remove('hidden');
+        submitLoading.classList.add('hidden');
+      });
+
+      // Contact form
+      document.getElementById('contact-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        showToast('Message sent successfully! We will get back to you soon.');
+        e.target.reset();
+      });
+
+      // Admin login
+      document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('admin-username').value;
+        const password = document.getElementById('admin-password').value;
+
+        if (username === 'admin' && password === 'admin123') {
+          isAdminLoggedIn = true;
+          document.getElementById('admin-login').classList.add('hidden');
+          document.getElementById('admin-dashboard').classList.remove('hidden');
+          renderAppointments();
+          updateStats();
+          showToast('Welcome, Admin!');
+        } else {
+          document.getElementById('login-error').textContent = 'Invalid credentials';
+          document.getElementById('login-error').classList.remove('hidden');
+        }
+      });
+    }
+
+    function adminLogout() {
+      isAdminLoggedIn = false;
+      document.getElementById('admin-dashboard').classList.add('hidden');
+      document.getElementById('admin-login').classList.remove('hidden');
+      document.getElementById('admin-login-form').reset();
+      document.getElementById('login-error').classList.add('hidden');
+      showToast('Logged out successfully');
+    }
+
+    // Admin Dashboard
+    function renderAppointments() {
+      const container = document.getElementById('appointments-list');
+      let filtered = appointments;
+
+      if (currentFilter !== 'all') {
+        filtered = appointments.filter(a => a.status === currentFilter);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl p-8 text-center text-gray-500">
+            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/>
+            </svg>
+            <p>No ${currentFilter === 'all' ? '' : currentFilter.toLowerCase() + ' '}appointments found</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(appointment => {
+        const statusClass = appointment.status === 'Pending' ? 'status-pending' : 
+                           appointment.status === 'Approved' ? 'status-approved' : 'status-rejected';
+        const date = new Date(appointment.appointmentDate).toLocaleDateString('en-US', { 
+          weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
+        });
+
+        return `
+          <div class="bg-white rounded-xl p-6 shadow-sm" data-id="${appointment.__backendId}">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex-1 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Patient</p>
+                  <p class="font-semibold text-dark">${appointment.fullName}</p>
+                  <p class="text-sm text-gray-500">${appointment.age} yrs, ${appointment.gender}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Contact</p>
+                  <p class="text-sm text-gray-600">${appointment.phone}</p>
+                  <p class="text-sm text-gray-500 truncate">${appointment.email}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Appointment</p>
+                  <p class="font-medium text-dark">${date}</p>
+                  <p class="text-sm text-gray-500">${appointment.timeSlot}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Doctor</p>
+                  <p class="font-medium text-primary">${appointment.doctor}</p>
+                  <span class="inline-block px-3 py-1 rounded-full text-xs font-medium mt-1 ${statusClass}">${appointment.status}</span>
+                </div>
+              </div>
+              ${appointment.status === 'Pending' ? `
+                <div class="flex gap-2 flex-shrink-0">
+                  <button onclick="updateAppointmentStatus('${appointment.__backendId}', 'Approved')" class="px-4 py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-colors text-sm">Approve</button>
+                  <button onclick="updateAppointmentStatus('${appointment.__backendId}', 'Rejected')" class="px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors text-sm">Reject</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateAppointmentStatus(id, status) {
+      const appointment = appointments.find(a => a.__backendId === id);
+      if (!appointment || !window.dataSdk) return;
+
+      const updatedAppointment = { ...appointment, status };
+      const result = await window.dataSdk.update(updatedAppointment);
+      
+      if (result.isOk) {
+        showToast(`Appointment ${status.toLowerCase()} successfully`);
+      } else {
+        showToast('Failed to update appointment', 'error');
+      }
+    }
+
+    function updateStats() {
+      const total = appointments.length;
+      const pending = appointments.filter(a => a.status === 'Pending').length;
+      const approved = appointments.filter(a => a.status === 'Approved').length;
+      const rejected = appointments.filter(a => a.status === 'Rejected').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-approved').textContent = approved;
+      document.getElementById('stat-rejected').textContent = rejected;
+    }
+
+    function filterAppointments(filter) {
+      currentFilter = filter;
+      
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.remove('bg-gray-100', 'text-gray-600', 'hover:bg-gray-200');
+          btn.classList.add('bg-primary', 'text-white');
+        } else {
+          btn.classList.add('bg-gray-100', 'text-gray-600', 'hover:bg-gray-200');
+          btn.classList.remove('bg-primary', 'text-white');
+        }
+      });
+
+      renderAppointments();
+    }
+
+    // Initialize app
+    initApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d62336e3564a792',t:'MTc3MjQ3MzM3Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>
